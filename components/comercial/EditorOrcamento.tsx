@@ -19,6 +19,9 @@ import { SeloStatus } from "./SeloStatus";
 
 type Cliente = { id: string; nome: string; email: string | null; telefone: string | null };
 type Evento = { id: string; tipo: string; descricao: string | null; criado_em: string; usuario?: { nome: string } | null };
+type Membro = { id: string; nome: string };
+type Conversao = { cliente_id?: string; cliente_novo?: boolean; cobrancas?: string[]; tarefas?: string[]; concluido_em?: string };
+type FormConv = { cobrancas: boolean; vencEntrada: string; vencSaldo: string; tarefas: boolean; responsavel: string; prazo: string };
 
 type Dados = {
   id: string | null; numero: string; status: StatusOrc; origem: string; token: string;
@@ -58,6 +61,11 @@ export function EditorOrcamento({ id }: { id: string | null }) {
   const [seletor, setSeletor] = useState(false);
   const [aprovacao, setAprovacao] = useState<{ nome: string; doc: string; ok: boolean } | null>(null);
   const [descAberta, setDescAberta] = useState<Record<string, boolean>>({});
+  const [conversao, setConversao] = useState<Conversao | null>(null);
+  const [equipe, setEquipe] = useState<Membro[]>([]);
+  const [formConv, setFormConv] = useState<FormConv | null>(null);
+  const [convertendo, setConvertendo] = useState(false);
+  const [erroConv, setErroConv] = useState("");
 
   const carregar = useCallback(async () => {
     const [cat, serv, pac, pit, cli, cfg] = await Promise.all([
@@ -68,6 +76,8 @@ export function EditorOrcamento({ id }: { id: string | null }) {
       supabase.from("clientes").select("id, nome, email, telefone").order("nome"),
       supabase.from("com_config").select("chave, valor"),
     ]);
+    const eq = await supabase.from("usuarios").select("id, nome, papel, ativo").in("papel", ["admin", "equipe"]).order("nome");
+    setEquipe(((eq.data ?? []) as (Membro & { ativo: boolean | null })[]).filter((u) => u.ativo !== false).map(({ id, nome }) => ({ id, nome })));
     const e0 = cat.error || serv.error || cfg.error;
     if (e0) { setErro(e0.message.includes("does not exist") ? "Rode os arquivos etapa21 e etapa22 no Supabase." : e0.message); setCarregando(false); return; }
     const pis = (pit.data ?? []) as PacoteItem[];
@@ -110,6 +120,7 @@ export function EditorOrcamento({ id }: { id: string | null }) {
       verba_campo: Number(r.verba_midia_centavos) ? paraCampo(Number(r.verba_midia_centavos)) : "", versao_atual: Number(r.versao_atual ?? 0),
       link_revogado: r.link_revogado === true,
     });
+    setConversao((r.conversao as Conversao | null) ?? null);
     setModoCliente(r.cliente_id ? "existente" : "novo");
     setCriarCliente(!r.cliente_id);
     const servMap = new Map(((serv.data ?? []) as Servico[]).map((x) => [x.id, x]));
@@ -260,6 +271,30 @@ export function EditorOrcamento({ id }: { id: string | null }) {
     const url = `https://wa.me/${num}?text=${encodeURIComponent(mensagemWhats())}`;
     if (aba) aba.location.href = url; else window.location.href = url;
     if (precisaVersao) mostrar("Proposta enviada. O cliente já pode abrir o link.");
+  }
+
+  function abrirConversao() {
+    setErroConv("");
+    setFormConv({
+      cobrancas: true, vencEntrada: hojeMais(0), vencSaldo: d.data_desejada && d.data_desejada > hojeMais(0) ? d.data_desejada : hojeMais(30),
+      tarefas: true, responsavel: "", prazo: d.data_desejada && d.data_desejada > hojeMais(0) ? d.data_desejada : hojeMais(15),
+    });
+  }
+
+  async function converter() {
+    if (!formConv || !d.id) return;
+    setConvertendo(true); setErroConv("");
+    const r = await fetch("/api/comercial/orcamentos/converter", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: d.id, cobrancas: formConv.cobrancas, vencEntrada: formConv.vencEntrada, vencSaldo: formConv.vencSaldo,
+        tarefas: formConv.tarefas, responsavel: formConv.responsavel, prazoTarefas: formConv.prazo }),
+    });
+    const j = await r.json().catch(() => ({}));
+    setConvertendo(false);
+    if (!r.ok) { setErroConv(j.error ?? "Não foi possível converter."); return; }
+    setFormConv(null);
+    mostrar(j.jaConvertido ? "Esta proposta já tinha sido convertida." : "Proposta convertida em projeto.");
+    await carregar();
   }
 
   if (carregando) return <div className="com-carregando"><div /><div /><div /><div /></div>;
@@ -504,6 +539,23 @@ export function EditorOrcamento({ id }: { id: string | null }) {
                 <button className="com-btn vidro" onClick={async () => { if (await acao("enviar", { motivo: "manual" })) mostrar("Proposta marcada como enviada."); }}><Icone nome="upload" />Marcar enviada</button>
               </div>
             )}
+            {d.status === "aprovado" && <>
+              <button className="com-btn lj" onClick={abrirConversao}><Icone nome="raio" />Converter em projeto</button>
+              <div style={{ display: "grid", gap: ".5rem" }}>
+                <button className="com-btn vidro mini" disabled title="Disponível em uma próxima atualização"><Icone nome="documento" />Gerar contrato<small className="com-breve">em breve</small></button>
+                <button className="com-btn vidro mini" disabled title="Disponível em uma próxima atualização"><Icone nome="sacola" />Cobrar entrada online<small className="com-breve">em breve</small></button>
+              </div>
+            </>}
+            {d.status === "convertido" && (
+              <div className="com-convertido">
+                <div className="cab"><Icone nome="check" />Convertido em projeto</div>
+                <div className="itens">
+                  <Link href="/clientes"><Icone nome="painel" />{conversao?.cliente_novo ? "Cliente cadastrado" : "Cliente vinculado"}</Link>
+                  <Link href="/financeiro"><Icone nome="sacola" />{conversao?.cobrancas?.length ?? 0} cobrança(s) no Financeiro</Link>
+                  <Link href="/tarefas"><Icone nome="check" />{conversao?.tarefas?.length ?? 0} tarefa(s) criada(s)</Link>
+                </div>
+              </div>
+            )}
             {d.id && !["aprovado", "convertido", "cancelado", "recusado"].includes(d.status) && (
               <button className="com-btn vidro" onClick={() => setAprovacao({ nome: d.contato_nome, doc: "", ok: false })}><Icone nome="check" />Registrar aprovação</button>
             )}
@@ -563,6 +615,60 @@ export function EditorOrcamento({ id }: { id: string | null }) {
               <div style={{ display: "flex", justifyContent: "flex-end", gap: ".5rem" }}>
                 <button className="com-btn borda" onClick={() => setAprovacao(null)}>Cancelar</button>
                 <button className="com-btn lj" disabled={!aprovacao.ok || !aprovacao.nome.trim()} onClick={async () => { if (await acao("aprovar", { nome: aprovacao.nome, documento: aprovacao.doc })) { setAprovacao(null); mostrar("Aprovação registrada."); } }}><Icone nome="check" />Registrar</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+      {formConv && (
+        <div className="com-modal-fundo com" onMouseDown={(e) => { if (e.target === e.currentTarget && !convertendo) setFormConv(null); }}>
+          <div className="com-modal" style={{ maxWidth: 560 }}>
+            <div className="com-modal-cab"><div className="tit"><h2>Converter em projeto</h2><button className="com-icone-btn" onClick={() => !convertendo && setFormConv(null)}><Icone nome="fechar" /></button></div></div>
+            <div style={{ padding: "1rem 1.1rem", display: "grid", gap: ".9rem" }}>
+              <p style={{ fontSize: ".86rem", color: "#52525b" }}>A proposta <b>{d.numero}</b> ({reais(tot.total)}) vira trabalho no sistema. Nada é criado duas vezes: se algo der errado, é só tentar de novo.</p>
+
+              <div className="com-conv-passo">
+                <div className="n">1</div>
+                <div><b>Cliente</b><span>{d.cliente_id ? `Usa o cliente vinculado${clientes.find((c) => c.id === d.cliente_id) ? ` (${clientes.find((c) => c.id === d.cliente_id)!.nome})` : ""}. Se for prospecto, passa para ativo.` : `Cadastra ${d.contato_empresa || d.contato_nome || "o cliente"} em Clientes, já como ativo.`}</span></div>
+              </div>
+
+              <div className="com-conv-passo">
+                <div className="n">2</div>
+                <div style={{ flex: 1 }}>
+                  <label className="com-conv-chave"><input type="checkbox" checked={formConv.cobrancas} onChange={(e) => setFormConv({ ...formConv, cobrancas: e.target.checked })} /><b>Cobranças no Financeiro</b></label>
+                  {formConv.cobrancas && (
+                    <div className="com-conv-grade">
+                      {tot.entrada > 0 && <div className="com-campo"><label>Entrada {d.entrada_pct}% · {reais(tot.entrada)}</label><input type="date" value={formConv.vencEntrada} onChange={(e) => setFormConv({ ...formConv, vencEntrada: e.target.value })} /></div>}
+                      {tot.restante > 0 && <div className="com-campo"><label>Saldo na entrega · {reais(tot.restante)}</label><input type="date" value={formConv.vencSaldo} onChange={(e) => setFormConv({ ...formConv, vencSaldo: e.target.value })} /></div>}
+                    </div>
+                  )}
+                  {tot.verbaMidia > 0 && <span className="dica">A verba de anúncios ({reais(tot.verbaMidia)}) é paga direto à plataforma e não vira cobrança.</span>}
+                </div>
+              </div>
+
+              <div className="com-conv-passo">
+                <div className="n">3</div>
+                <div style={{ flex: 1 }}>
+                  <label className="com-conv-chave"><input type="checkbox" checked={formConv.tarefas} onChange={(e) => setFormConv({ ...formConv, tarefas: e.target.checked })} /><b>Tarefas do projeto</b></label>
+                  {formConv.tarefas && <>
+                    <span className="dica">Uma tarefa de kickoff e uma para cada item ({itens.length}), com os entregáveis na descrição.</span>
+                    <div className="com-conv-grade">
+                      <div className="com-campo"><label>Responsável</label>
+                        <select value={formConv.responsavel} onChange={(e) => setFormConv({ ...formConv, responsavel: e.target.value })}>
+                          <option value="">Sem responsável</option>
+                          {equipe.map((u) => <option key={u.id} value={u.id}>{u.nome}</option>)}
+                        </select>
+                      </div>
+                      <div className="com-campo"><label>Prazo das entregas</label><input type="date" value={formConv.prazo} onChange={(e) => setFormConv({ ...formConv, prazo: e.target.value })} /></div>
+                    </div>
+                  </>}
+                </div>
+              </div>
+
+              {erroConv && <div className="com-aviso verm" style={{ margin: 0 }}><Icone nome="alerta" /><div>{erroConv}</div></div>}
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: ".5rem" }}>
+                <button className="com-btn borda" onClick={() => setFormConv(null)} disabled={convertendo}>Cancelar</button>
+                <button className="com-btn lj" onClick={converter} disabled={convertendo}><Icone nome="raio" />{convertendo ? "Convertendo..." : "Converter"}</button>
               </div>
             </div>
           </div>

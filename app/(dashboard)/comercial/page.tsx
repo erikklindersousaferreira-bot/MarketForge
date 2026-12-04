@@ -6,6 +6,10 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { type ConfigEmpresa, type Pacote, type PacoteItem, type Servico, analisarPacote } from "@/lib/comercial";
 import { Icone } from "@/components/comercial/ui";
+import { reais } from "@/lib/comercial";
+import { calcularRelatorio, periodo, type Relatorio } from "@/lib/relatorio-comercial";
+import { carregarDadosRelatorio } from "@/components/comercial/dadosRelatorio";
+import { SeloStatus } from "@/components/comercial/SeloStatus";
 
 type Pend = { ok: boolean; texto: string; href: string; acao: string };
 
@@ -15,6 +19,7 @@ export default function ComercialVisaoGeral() {
   const [empresa, setEmpresa] = useState<Partial<ConfigEmpresa>>({});
   const [portfolio, setPortfolio] = useState(0);
   const [qtdOrc, setQtdOrc] = useState(0);
+  const [rel, setRel] = useState<Relatorio | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
 
@@ -37,6 +42,13 @@ export default function ComercialVisaoGeral() {
       setEmpresa(((cfg.data ?? [])[0] as { valor?: ConfigEmpresa } | undefined)?.valor ?? {});
       setPortfolio(port.count ?? 0);
       setCarregando(false);
+      if ((orc.count ?? 0) > 0) {
+        try {
+          const p = periodo("30d");
+          const d = await carregarDadosRelatorio(p.de);
+          setRel(calcularRelatorio({ ...d, p, origem: "todas" }));
+        } catch { /* os números ficam só na página de relatórios */ }
+      }
     })();
   }, []);
 
@@ -85,13 +97,36 @@ export default function ComercialVisaoGeral() {
           ))}
         </div>
         <div className="com-painel">
-          <h2>Indicadores de vendas</h2>
-          <div className="sub">Orçamentos criados, enviados, aprovados, ticket médio e conversão.</div>
-          <div className="com-vazio" style={{ padding: "1.5rem .5rem" }}>
-            <Icone nome="grafico" />
-            {qtdOrc === 0 ? <><b>Ainda sem orçamentos</b>Os números aparecem aqui assim que os primeiros orçamentos forem criados ou solicitados pelo catálogo.</>
-              : <><b>{qtdOrc} orçamento{qtdOrc > 1 ? "s" : ""} registrado{qtdOrc > 1 ? "s" : ""}</b>O painel completo de conversão e ticket médio chega na etapa de relatórios. <div style={{ marginTop: ".8rem" }}><Link href="/comercial/orcamentos" className="com-btn borda mini">Ver orçamentos</Link></div></>}
-          </div>
+          <h2>Vendas nos últimos 30 dias</h2>
+          <div className="sub">Orçamentos criados no período. Detalhes, gráficos e origens em Relatórios.</div>
+          {qtdOrc === 0 || !rel ? (
+            <div className="com-vazio" style={{ padding: "1.5rem .5rem" }}>
+              <Icone nome="grafico" />
+              {qtdOrc === 0 ? <><b>Ainda sem orçamentos</b>Os números aparecem aqui assim que os primeiros orçamentos forem criados ou solicitados pelo catálogo.</> : <><b>Carregando números...</b></>}
+            </div>
+          ) : <>
+            <div className="com-mini-kpis">
+              <div><span>Valor aprovado</span><b className="lj">{reais(rel.kpis.valorAprovado)}</b></div>
+              <div><span>Conversão</span><b>{rel.kpis.conversao == null ? "—" : `${rel.kpis.conversao.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`}</b></div>
+              <div><span>Orçamentos</span><b>{rel.kpis.criados}</b></div>
+              <div><span>Com o cliente</span><b>{rel.kpis.abertosQtd}</b></div>
+            </div>
+            {rel.parados.length > 0 && <>
+              <div className="com-rotulo-mini">Propostas paradas ({rel.parados.length})</div>
+              <div className="com-parados">
+                {rel.parados.slice(0, 3).map((o) => (
+                  <Link key={o.id} href={`/comercial/orcamentos/${o.id}`} className="com-parado">
+                    <div><b>{o.contato_empresa || o.contato_nome || o.numero}</b><span>{o.numero} · {reais(o.total_centavos)}</span></div>
+                    <div className="d"><SeloStatus s={o.status} /><small>há {o.dias} dias</small></div>
+                  </Link>
+                ))}
+              </div>
+            </>}
+            <div style={{ marginTop: ".9rem", display: "flex", gap: ".5rem", flexWrap: "wrap" }}>
+              <Link href="/comercial/relatorios" className="com-btn borda mini"><Icone nome="grafico" />Ver relatórios</Link>
+              <Link href="/comercial/orcamentos" className="com-btn borda mini">Ver orçamentos</Link>
+            </div>
+          </>}
         </div>
       </div>
     </div>

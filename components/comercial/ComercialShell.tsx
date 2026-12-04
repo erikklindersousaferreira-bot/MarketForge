@@ -15,7 +15,7 @@ const ABAS: Aba[] = [
   { href: "/comercial/catalogo", label: "Catálogo público", icone: "vitrine", pronta: true },
   { href: "/comercial/solicitacoes", label: "Solicitações", icone: "caixa", pronta: true },
   { href: "/comercial/configuracoes", label: "Configurações", icone: "config", pronta: true },
-  { href: "/comercial/relatorios", label: "Relatórios", icone: "grafico", pronta: false },
+  { href: "/comercial/relatorios", label: "Relatórios", icone: "grafico", pronta: true },
 ];
 
 const TEXTOS: Record<string, { t: string; d: string }> = {
@@ -25,6 +25,7 @@ const TEXTOS: Record<string, { t: string; d: string }> = {
   "/comercial/solicitacoes": { t: "<span>Solicitações</span> do catálogo", d: "Orçamentos montados pelos clientes. Cada um já chega com número, itens e valores." },
   "/comercial/servicos": { t: "Serviços <span>avulsos</span>", d: "Preços, entregáveis e condições. O que mudar aqui vale para o catálogo e os novos orçamentos." },
   "/comercial/pacotes": { t: "Pacotes e <span>combos</span>", d: "A economia é calculada com os preços atuais de cada serviço." },
+  "/comercial/relatorios": { t: "Relatórios <span>comerciais</span>", d: "Conversão, ticket médio, funil do catálogo e de onde vêm os clientes. Só dados reais." },
   "/comercial/configuracoes": { t: "Configurações <span>comerciais</span>", d: "Dados da empresa, pagamento, taxas, condições e categorias." },
 };
 
