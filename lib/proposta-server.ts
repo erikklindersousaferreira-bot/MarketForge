@@ -1,7 +1,8 @@
 // lib/proposta-server.ts — Carrega a proposta como o cliente deve ver (somente no servidor).
 // Pelo link público vale a ÚLTIMA VERSÃO ENVIADA (cópia congelada); pela equipe, o estado atual.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { calcularOrcamento, type ItemOrc, type StatusOrc, type Taxa } from "@/lib/orcamento";
+import { calcularOrcamento, STATUS_PUBLICOS, type ItemOrc, type StatusOrc, type Taxa } from "@/lib/orcamento";
+import { createServerClient } from "@/lib/supabase-server";
 
 export type OrcRow = Record<string, unknown> & {
   id: string; numero: string; token: string; status: StatusOrc; link_revogado: boolean; versao_atual: number;
@@ -13,8 +14,10 @@ export type ItemRow = Record<string, unknown> & {
   tipo_preco: ItemOrc["tipo_preco"]; preco_unit_centavos: number | null; preco_original_centavos: number | null; quantidade: number; desconto_centavos: number; total_centavos: number;
 };
 
-/** Status em que o link público mostra a proposta */
-export const STATUS_PUBLICOS: StatusOrc[] = ["enviado", "visualizado", "negociacao", "alteracao_solicitada", "aguardando_envio", "aprovado", "convertido", "expirado", "recusado"];
+export { STATUS_PUBLICOS };
+
+/** Token público: só hexadecimal (evita consultas com lixo) */
+export const TOKEN_OK = /^[0-9a-f]{20,64}$/i;
 
 export async function carregarProposta(db: SupabaseClient, chave: { token: string } | { id: string }) {
   const q = db.from("com_orcamentos").select("*");
@@ -57,4 +60,24 @@ export async function carregarProposta(db: SupabaseClient, chave: { token: strin
 
 export function origemPublica(reqOrigin: string): string {
   return (process.env.NEXT_PUBLIC_SITE_URL || reqOrigin).replace(/\/$/, "");
+}
+
+/** Quem está abrindo é da equipe logada? (acesso da equipe não conta como visualização do cliente) */
+export async function ehEquipe(): Promise<boolean> {
+  try {
+    const supabase = await createServerClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) return false;
+    const { data } = await supabase.from("usuarios").select("papel").eq("id", user.id).single();
+    return ["admin", "equipe"].includes((data as { papel?: string } | null)?.papel ?? "");
+  } catch { return false; }
+}
+
+/** Avisa a equipe nas notificações do sistema */
+export async function avisarEquipe(db: SupabaseClient, titulo: string, mensagem: string, url: string) {
+  const { data: equipe } = await db.from("usuarios").select("id, papel, ativo").in("papel", ["admin", "equipe"]);
+  const destinos = ((equipe ?? []) as { id: string; ativo: boolean | null }[]).filter((u) => u.ativo !== false);
+  if (!destinos.length) return;
+  const r = await db.from("notificacoes").insert(destinos.map((u) => ({ usuario_id: u.id, tipo: "comercial", titulo, mensagem, url })));
+  if (r.error) await db.from("notificacoes").insert(destinos.map((u) => ({ usuario_id: u.id, tipo: "info", titulo, mensagem, url })));
 }

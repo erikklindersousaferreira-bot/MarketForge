@@ -10,7 +10,7 @@ import {
   paraCampo, paraCentavos, reais,
 } from "@/lib/comercial";
 import {
-  type ItemOrc, type StatusOrc, type Taxa, STATUS_ENVIADOS, STATUS_TRAVADOS,
+  type ItemOrc, type StatusOrc, type Taxa, STATUS_ENVIADOS, STATUS_PUBLICOS, STATUS_TRAVADOS,
   calcularOrcamento, dataBR, hojeMais, novaChave, whatsDigitos,
 } from "@/lib/orcamento";
 import { CampoDinheiro, Icone, useToast } from "./ui";
@@ -26,7 +26,7 @@ type Dados = {
   titulo: string; apresentacao: string; observacoes: string; observacoes_internas: string;
   data_desejada: string; validade: string; prazo_texto: string; condicoes_pagamento: string; entrada_pct: number; condicoes: string[];
   desconto_tipo: "valor" | "percentual"; desconto_campo: string; taxas: (Taxa & { campo: string; chave: string })[]; verba_campo: string;
-  versao_atual: number;
+  versao_atual: number; link_revogado: boolean;
 };
 
 const VAZIO: Dados = {
@@ -34,7 +34,7 @@ const VAZIO: Dados = {
   cliente_id: "", contato_nome: "", contato_empresa: "", contato_whatsapp: "", contato_email: "", contato_cidade: "Marabá",
   titulo: "", apresentacao: "", observacoes: "", observacoes_internas: "",
   data_desejada: "", validade: "", prazo_texto: "", condicoes_pagamento: "", entrada_pct: 50, condicoes: [],
-  desconto_tipo: "valor", desconto_campo: "", taxas: [], verba_campo: "", versao_atual: 0,
+  desconto_tipo: "valor", desconto_campo: "", taxas: [], verba_campo: "", versao_atual: 0, link_revogado: false,
 };
 
 export function EditorOrcamento({ id }: { id: string | null }) {
@@ -108,6 +108,7 @@ export function EditorOrcamento({ id }: { id: string | null }) {
       desconto_campo: r.desconto_tipo === "percentual" ? String(Number(r.desconto_valor) || "") : (Number(r.desconto_valor) ? paraCampo(Number(r.desconto_valor)) : ""),
       taxas: ((r.taxas as Taxa[]) ?? []).map((t) => ({ ...t, chave: novaChave(), campo: t.tipo === "percentual" ? String(t.valor) : paraCampo(t.valor) })),
       verba_campo: Number(r.verba_midia_centavos) ? paraCampo(Number(r.verba_midia_centavos)) : "", versao_atual: Number(r.versao_atual ?? 0),
+      link_revogado: r.link_revogado === true,
     });
     setModoCliente(r.cliente_id ? "existente" : "novo");
     setCriarCliente(!r.cliente_id);
@@ -223,6 +224,14 @@ export function EditorOrcamento({ id }: { id: string | null }) {
     if (aba) aba.location.href = url; else window.location.href = url;
   }
 
+  const linkCliente = d.token && typeof window !== "undefined" ? `${window.location.origin}/proposta/${d.token}` : "";
+  const linkAtivo = d.versao_atual > 0 && !d.link_revogado && STATUS_PUBLICOS.includes(d.status);
+
+  async function copiarLink() {
+    try { await navigator.clipboard.writeText(linkCliente); mostrar("Link copiado."); }
+    catch { prompt("Copie o link:", linkCliente); }
+  }
+
   function mensagemWhats(): string {
     const nome = d.contato_nome.split(" ")[0] || "";
     const linhas = itens.map((i, k) => `• ${i.quantidade}× ${i.nome} — ${i.preco_unit_centavos == null ? "a definir" : reais(tot.linhas[k].total)}`);
@@ -234,18 +243,23 @@ export function EditorOrcamento({ id }: { id: string | null }) {
       `*Investimento: ${reais(tot.total)}*`,
       `Entrada (${d.entrada_pct}%): ${reais(tot.entrada)} · Na entrega: ${reais(tot.restante)}`,
       tot.verbaMidia ? `Verba de anúncios (paga direto à plataforma): ${reais(tot.verbaMidia)}` : "",
-      d.validade ? `Válida até ${dataBR(d.validade)}.` : "",
+      d.validade ? `Válida até ${dataBR(d.validade)}.` : "", "",
+      linkCliente && !d.link_revogado ? `Veja a proposta completa e aprove online:\n${linkCliente}` : "",
     ].filter((l, i, a) => l !== "" || (a[i - 1] ?? "") !== "").join("\n");
   }
 
   async function enviarWhats() {
     const num = whatsDigitos(d.contato_whatsapp);
     if (!num) { mostrar("Informe o WhatsApp do cliente.", true); return; }
-    if (sujo || !d.id) { const ok = await salvar(true); if (!ok) return; }
-    window.open(`https://wa.me/${num}?text=${encodeURIComponent(mensagemWhats())}`, "_blank", "noopener");
-    if (!STATUS_ENVIADOS.includes(d.status) && confirm("A mensagem foi enviada para o cliente? Se sim, vou marcar a proposta como enviada.")) {
-      if (await acao("enviar", { motivo: "whatsapp" })) mostrar("Proposta marcada como enviada.");
-    }
+    if (d.link_revogado) { mostrar("O link do cliente está desativado. Reative ou gere um novo antes de enviar.", true); return; }
+    // proposta nova ou alterada: gera a versão (e o link passa a mostrar ela) antes de abrir o WhatsApp
+    const precisaVersao = sujo || !d.id || !STATUS_ENVIADOS.includes(d.status);
+    if (precisaVersao && !confirm(`Enviar a proposta pelo WhatsApp?\n\nIsso gera a versão ${d.versao_atual + 1} e o link para o cliente aprovar online.`)) return;
+    const aba = window.open("about:blank", "_blank");
+    if (precisaVersao && !(await acao("enviar", { motivo: "whatsapp" }))) { aba?.close(); return; }
+    const url = `https://wa.me/${num}?text=${encodeURIComponent(mensagemWhats())}`;
+    if (aba) aba.location.href = url; else window.location.href = url;
+    if (precisaVersao) mostrar("Proposta enviada. O cliente já pode abrir o link.");
   }
 
   if (carregando) return <div className="com-carregando"><div /><div /><div /><div /></div>;
@@ -505,7 +519,24 @@ export function EditorOrcamento({ id }: { id: string | null }) {
               <button className="com-btn vidro mini" onClick={() => abrirPdf(false)}><Icone nome="documento" />Ver PDF</button>
               <button className="com-btn vidro mini" onClick={() => abrirPdf(true)}><Icone nome="upload" style={{ transform: "rotate(180deg)" }} />Baixar PDF</button>
             </div>
-            <div className="breve">O link para o cliente aprovar online chega na próxima etapa.</div>
+            {d.id && (
+              <div className="com-link-cliente">
+                <div className="cab"><Icone nome="link" />Link do cliente{linkAtivo ? <span className="on">Ativo</span> : d.link_revogado ? <span className="off">Desativado</span> : <span>Após o envio</span>}</div>
+                {d.versao_atual > 0 ? <>
+                  <div className="url" title={linkCliente}>{linkCliente.replace(/^https?:\/\//, "")}</div>
+                  <div className="linha2">
+                    <button className="com-btn vidro mini" disabled={d.link_revogado} onClick={copiarLink}><Icone nome="duplicar" />Copiar</button>
+                    <a className="com-btn vidro mini" href={`/proposta/${d.token}?previa=1`} target="_blank" rel="noopener noreferrer"><Icone nome="olho" />Ver como cliente</a>
+                  </div>
+                  <div className="linha2">
+                    {d.link_revogado
+                      ? <button className="com-btn vidro mini" onClick={async () => { if (await acao("reativar_link")) mostrar("Link reativado."); }}>Reativar link</button>
+                      : <button className="com-btn vidro mini" onClick={async () => { if (confirm("Desativar o link? O cliente não consegue mais abrir a proposta até você reativar.")) { if (await acao("revogar_link")) mostrar("Link desativado."); } }}>Desativar link</button>}
+                    <button className="com-btn vidro mini" onClick={async () => { if (confirm("Gerar um link novo? O link anterior para de funcionar na hora.")) { if (await acao("novo_link")) mostrar("Link novo gerado."); } }}>Gerar link novo</button>
+                  </div>
+                </> : <p>O cliente recebe um link para ver e aprovar online quando a proposta for enviada.</p>}
+              </div>
+            )}
           </div>
         </aside>
       </div>

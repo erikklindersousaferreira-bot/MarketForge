@@ -1,5 +1,7 @@
 // app/api/comercial/orcamentos/acao/route.ts — Mudanças de status com histórico:
-// enviar (gera versão), aprovar (registra aprovação), negociação, recusar, cancelar, revisar e duplicar.
+// enviar (gera versão), aprovar (registra aprovação), negociação, recusar, cancelar, revisar, duplicar
+// e controle do link público (desativar, reativar e gerar link novo).
+import { randomBytes } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { exigirEquipe, erro, texto } from "@/lib/comercial-server";
 import { type StatusOrc, STATUS, hojeMais } from "@/lib/orcamento";
@@ -88,6 +90,23 @@ export async function POST(req: NextRequest) {
         await mudarStatus(novo);
         const motivo = texto(body.motivo, 500);
         await evento(acao, `${STATUS[novo].rotulo}${motivo ? `: ${motivo}` : ""}`);
+        break;
+      }
+      case "revogar_link": {
+        await db.from("com_orcamentos").update({ link_revogado: true }).eq("id", id);
+        await evento("link", "Link do cliente desativado");
+        break;
+      }
+      case "reativar_link": {
+        await db.from("com_orcamentos").update({ link_revogado: false }).eq("id", id);
+        await evento("link", "Link do cliente reativado");
+        break;
+      }
+      case "novo_link": {
+        // o link antigo deixa de funcionar na hora
+        const { error } = await db.from("com_orcamentos").update({ token: randomBytes(18).toString("hex"), link_revogado: false }).eq("id", id);
+        if (error) throw new Error(error.message);
+        await evento("link", "Link do cliente trocado (o anterior não abre mais)");
         break;
       }
       case "duplicar": {

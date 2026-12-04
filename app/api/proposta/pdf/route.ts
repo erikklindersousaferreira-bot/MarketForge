@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
     dados = await carregarProposta(g.db, { id });
   } else if (token && /^[0-9a-f]{20,64}$/i.test(token)) {
     dados = await carregarProposta(adminDb(), { token });
-    if (dados && (dados.atual.link_revogado || !STATUS_PUBLICOS.includes(dados.atual.status))) dados = null;
+    if (dados && (dados.atual.link_revogado || dados.atual.versao_atual < 1 || !STATUS_PUBLICOS.includes(dados.atual.status))) dados = null;
   }
   if (!dados) return NextResponse.json({ error: "Proposta não encontrada." }, { status: 404 });
 

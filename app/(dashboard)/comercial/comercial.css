@@ -318,6 +318,14 @@
 .com-resumo-acoes .linha2 { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
 .com-resumo-acoes .com-btn { width: 100%; }
 .com-resumo-acoes .breve { font-size: .7rem; color: rgba(255,255,255,.45); text-align: center; }
+.com-link-cliente { margin-top: .35rem; padding: .85rem; border: 1px solid rgba(255,255,255,.12); border-radius: 14px; background: rgba(255,255,255,.04); display: grid; gap: .5rem; }
+.com-link-cliente .cab { display: flex; align-items: center; gap: .45rem; font-size: .74rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.7); }
+.com-link-cliente .cab span { margin-left: auto; font-size: .64rem; letter-spacing: .08em; padding: .15rem .5rem; border-radius: 99px; background: rgba(255,255,255,.08); color: rgba(255,255,255,.6); }
+.com-link-cliente .cab span.on { background: rgba(74,222,128,.15); color: #86efac; }
+.com-link-cliente .cab span.off { background: rgba(248,113,113,.15); color: #fca5a5; }
+.com-link-cliente .url { font-size: .76rem; color: #fdba74; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: .45rem .6rem; border-radius: 9px; background: rgba(0,0,0,.3); }
+.com-link-cliente p { font-size: .76rem; line-height: 1.45; color: rgba(255,255,255,.5); }
+.com-link-cliente a.com-btn { text-decoration: none; }
 
 .com-linha-tempo { display: grid; gap: 0; }
 .com-ev { display: grid; grid-template-columns: 18px 1fr; gap: .7rem; padding-bottom: .9rem; position: relative; }

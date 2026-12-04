@@ -31,6 +31,10 @@ export const COLUNAS: { titulo: string; status: StatusOrc[] }[] = [
 
 /** Status em que a proposta já está com o cliente */
 export const STATUS_ENVIADOS: StatusOrc[] = ["enviado", "visualizado", "negociacao", "alteracao_solicitada"];
+/** Status em que o link público mostra a proposta (com versão emitida) */
+export const STATUS_PUBLICOS: StatusOrc[] = ["enviado", "visualizado", "negociacao", "alteracao_solicitada", "aguardando_envio", "em_analise", "aprovado", "convertido", "expirado", "recusado"];
+/** Status em que o cliente pode aprovar pelo link */
+export const STATUS_APROVAVEIS: StatusOrc[] = ["enviado", "visualizado", "negociacao", "alteracao_solicitada"];
 /** Status em que o orçamento não pode ser editado sem reabrir */
 export const STATUS_TRAVADOS: StatusOrc[] = ["aprovado", "convertido", "cancelado", "recusado"];
 
