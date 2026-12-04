@@ -28,6 +28,13 @@ function IconClientes() {
     </svg>
   );
 }
+function IconComercial() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z" /><circle cx="7.5" cy="7.5" r="1.5" />
+    </svg>
+  );
+}
 function IconFinanceiro() {
   return (
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -130,6 +137,7 @@ function IconLogout() {
 const navItems: NavItem[] = [
   { href: "/painel",      label: "Painel",       icon: <IconPainel /> },
   { href: "/clientes",    label: "Clientes",     icon: <IconClientes /> },
+  { href: "/comercial",   label: "Comercial",    icon: <IconComercial /> },
   { href: "/financeiro",  label: "Financeiro",   icon: <IconFinanceiro /> },
   { href: "/planejamento",label: "Planejamento", icon: <IconPlanejamento /> },
   { href: "/conteudos",   label: "Conteúdos",    icon: <IconConteudos /> },
