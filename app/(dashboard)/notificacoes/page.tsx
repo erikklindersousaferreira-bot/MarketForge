@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useState, useEffect, useCallback } from 'react'
 import { supabase } from "@/lib/supabase";
@@ -12,6 +12,7 @@ import {
   XCircle,
   CheckSquare,
   DollarSign,
+  Tag,
   Trash2,
 } from 'lucide-react'
 import type { Notificacao } from '@/lib/types'
@@ -37,6 +38,7 @@ const TIPO_CONFIG: Record<string, { cor: string; icone: React.ReactNode; badge: 
   erro:       { cor: '#EF4444', icone: <XCircle size={16} />,       badge: 'mf-badge mf-badge-vermelho' },
   tarefa:     { cor: '#8B5CF6', icone: <CheckSquare size={16} />,   badge: 'mf-badge mf-badge-roxo' },
   financeiro: { cor: '#10B981', icone: <DollarSign size={16} />,    badge: 'mf-badge mf-badge-verde' },
+  comercial:  { cor: '#FF6A00', icone: <Tag size={16} />,           badge: 'mf-badge mf-badge-laranja' },
 }
 
 // ─── Item de notificação ──────────────────────────────────────────────────────

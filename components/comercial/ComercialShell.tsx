@@ -12,8 +12,8 @@ const ABAS: Aba[] = [
   { href: "/comercial/orcamentos", label: "Orçamentos", icone: "documento", pronta: true },
   { href: "/comercial/servicos", label: "Serviços", icone: "etiqueta", pronta: true },
   { href: "/comercial/pacotes", label: "Pacotes e combos", icone: "pacote", pronta: true },
-  { href: "/comercial/catalogo", label: "Catálogo público", icone: "vitrine", pronta: false },
-  { href: "/comercial/solicitacoes", label: "Solicitações", icone: "caixa", pronta: false },
+  { href: "/comercial/catalogo", label: "Catálogo público", icone: "vitrine", pronta: true },
+  { href: "/comercial/solicitacoes", label: "Solicitações", icone: "caixa", pronta: true },
   { href: "/comercial/configuracoes", label: "Configurações", icone: "config", pronta: true },
   { href: "/comercial/relatorios", label: "Relatórios", icone: "grafico", pronta: false },
 ];
@@ -21,6 +21,8 @@ const ABAS: Aba[] = [
 const TEXTOS: Record<string, { t: string; d: string }> = {
   "/comercial": { t: "Central <span>Comercial</span>", d: "Serviços, pacotes, orçamentos e propostas em um só lugar." },
   "/comercial/orcamentos": { t: "<span>Orçamentos</span> e propostas", d: "Monte, envie e acompanhe cada proposta até a aprovação." },
+  "/comercial/catalogo": { t: "Catálogo <span>público</span>", d: "O link que o cliente abre para escolher os serviços e montar o orçamento." },
+  "/comercial/solicitacoes": { t: "<span>Solicitações</span> do catálogo", d: "Orçamentos montados pelos clientes. Cada um já chega com número, itens e valores." },
   "/comercial/servicos": { t: "Serviços <span>avulsos</span>", d: "Preços, entregáveis e condições. O que mudar aqui vale para o catálogo e os novos orçamentos." },
   "/comercial/pacotes": { t: "Pacotes e <span>combos</span>", d: "A economia é calculada com os preços atuais de cada serviço." },
   "/comercial/configuracoes": { t: "Configurações <span>comerciais</span>", d: "Dados da empresa, pagamento, taxas, condições e categorias." },
