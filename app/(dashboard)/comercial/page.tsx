@@ -14,6 +14,7 @@ export default function ComercialVisaoGeral() {
   const [pacotes, setPacotes] = useState<Pacote[]>([]);
   const [empresa, setEmpresa] = useState<Partial<ConfigEmpresa>>({});
   const [portfolio, setPortfolio] = useState(0);
+  const [qtdOrc, setQtdOrc] = useState(0);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
 
@@ -26,6 +27,8 @@ export default function ComercialVisaoGeral() {
         supabase.from("com_config").select("chave, valor").eq("chave", "empresa"),
         supabase.from("com_portfolio").select("id", { count: "exact", head: true }),
       ]);
+      const orc = await supabase.from("com_orcamentos").select("id", { count: "exact", head: true });
+      setQtdOrc(orc.count ?? 0);
       const e = s.error || p.error;
       if (e) setErro(e.message.includes("does not exist") ? "As tabelas do comercial ainda não existem. Rode o arquivo etapa21-comercial.sql no Supabase (SQL Editor)." : e.message);
       const itens = (i.data ?? []) as PacoteItem[];
@@ -86,8 +89,8 @@ export default function ComercialVisaoGeral() {
           <div className="sub">Orçamentos criados, enviados, aprovados, ticket médio e conversão.</div>
           <div className="com-vazio" style={{ padding: "1.5rem .5rem" }}>
             <Icone nome="grafico" />
-            <b>Ainda sem orçamentos</b>
-            Os números aparecem aqui assim que os primeiros orçamentos forem criados ou solicitados pelo catálogo.
+            {qtdOrc === 0 ? <><b>Ainda sem orçamentos</b>Os números aparecem aqui assim que os primeiros orçamentos forem criados ou solicitados pelo catálogo.</>
+              : <><b>{qtdOrc} orçamento{qtdOrc > 1 ? "s" : ""} registrado{qtdOrc > 1 ? "s" : ""}</b>O painel completo de conversão e ticket médio chega na etapa de relatórios. <div style={{ marginTop: ".8rem" }}><Link href="/comercial/orcamentos" className="com-btn borda mini">Ver orçamentos</Link></div></>}
           </div>
         </div>
       </div>

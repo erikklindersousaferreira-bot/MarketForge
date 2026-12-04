@@ -9,7 +9,7 @@ type Aba = { href: string; label: string; icone: string; pronta: boolean };
 
 const ABAS: Aba[] = [
   { href: "/comercial", label: "Visão geral", icone: "painel", pronta: true },
-  { href: "/comercial/orcamentos", label: "Orçamentos", icone: "documento", pronta: false },
+  { href: "/comercial/orcamentos", label: "Orçamentos", icone: "documento", pronta: true },
   { href: "/comercial/servicos", label: "Serviços", icone: "etiqueta", pronta: true },
   { href: "/comercial/pacotes", label: "Pacotes e combos", icone: "pacote", pronta: true },
   { href: "/comercial/catalogo", label: "Catálogo público", icone: "vitrine", pronta: false },
@@ -20,6 +20,7 @@ const ABAS: Aba[] = [
 
 const TEXTOS: Record<string, { t: string; d: string }> = {
   "/comercial": { t: "Central <span>Comercial</span>", d: "Serviços, pacotes, orçamentos e propostas em um só lugar." },
+  "/comercial/orcamentos": { t: "<span>Orçamentos</span> e propostas", d: "Monte, envie e acompanhe cada proposta até a aprovação." },
   "/comercial/servicos": { t: "Serviços <span>avulsos</span>", d: "Preços, entregáveis e condições. O que mudar aqui vale para o catálogo e os novos orçamentos." },
   "/comercial/pacotes": { t: "Pacotes e <span>combos</span>", d: "A economia é calculada com os preços atuais de cada serviço." },
   "/comercial/configuracoes": { t: "Configurações <span>comerciais</span>", d: "Dados da empresa, pagamento, taxas, condições e categorias." },
@@ -27,7 +28,7 @@ const TEXTOS: Record<string, { t: string; d: string }> = {
 
 export function ComercialShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const txt = TEXTOS[pathname] ?? TEXTOS["/comercial"];
+  const txt = TEXTOS[pathname] ?? (pathname.startsWith("/comercial/orcamentos") ? TEXTOS["/comercial/orcamentos"] : TEXTOS["/comercial"]);
   return (
     <div className="com">
       <header className="com-hero">
