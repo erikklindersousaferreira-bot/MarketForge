@@ -88,6 +88,7 @@ export default function CatalogoAdminPage() {
         </div>
         <div style={{ display: "flex", gap: ".5rem", flexWrap: "wrap" }}>
           <a className="com-btn lj" href="/catalogo?previa=1" target="_blank" rel="noopener noreferrer"><Icone nome="olho" />Pré-visualizar</a>
+          <a className="com-btn preto" href="/api/catalogo/pdf?previa=1" target="_blank" rel="noopener noreferrer"><Icone nome="documento" />PDF do catálogo</a>
           <button className="com-btn borda" onClick={() => copiar(`${link}?utm_source=instagram&utm_medium=bio`)}>Copiar link para a bio</button>
           <button className="com-btn borda" onClick={() => copiar(`${link}?utm_source=whatsapp`)}>Copiar link para o WhatsApp</button>
           <Link className="com-btn borda" href="/comercial/configuracoes"><Icone nome="config" />Textos, capa e ligar/desligar</Link>

@@ -22,6 +22,7 @@ const UI: Record<string, string> = {
   lampada: '<path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.3v1h6v-1c0-1 .4-1.8 1-2.3A7 7 0 0 0 12 2z"/>',
   play: '<path d="m9 7 8 5-8 5z"/>',
   link: '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  pdf: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3 3 3-3"/>',
   troca: '<path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>',
 };
 function Ic({ n, className = "ic", style }: { n: string; className?: string; style?: React.CSSProperties }) {
@@ -413,6 +414,7 @@ export function CatalogoCliente({ dados, previa }: { dados: CatalogoPublico; pre
             <div className="cat-hero-botoes">
               <a className="cat-btn lj" href="#servicos"><Ic n="sacola" />Montar meu orçamento</a>
               {linkWhats() && <a className="cat-btn vidro" href={linkWhats("Olá! Vim pelo catálogo e quero conversar sobre um projeto.")} target="_blank" rel="noopener noreferrer"><Ic n="whats" />Falar com a equipe</a>}
+              <a className="cat-btn vidro" href={`/api/catalogo/pdf?baixar=1${previa ? "&previa=1" : ""}`} target="_blank" rel="noopener noreferrer"><Ic n="pdf" />Catálogo em PDF</a>
             </div>
           </div>
           <div className="cat-fatos">

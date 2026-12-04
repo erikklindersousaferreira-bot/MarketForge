@@ -213,6 +213,16 @@ export function EditorOrcamento({ id }: { id: string | null }) {
     return true;
   }
 
+  async function abrirPdf(baixar: boolean) {
+    // abre a aba já (evita bloqueio de pop-up) e carrega o PDF depois de salvar
+    const aba = window.open("about:blank", "_blank");
+    let oid = d.id;
+    if (sujo || !oid) oid = await salvar(true);
+    if (!oid) { aba?.close(); return; }
+    const url = `/api/proposta/pdf?id=${oid}${baixar ? "&baixar=1" : ""}`;
+    if (aba) aba.location.href = url; else window.location.href = url;
+  }
+
   function mensagemWhats(): string {
     const nome = d.contato_nome.split(" ")[0] || "";
     const linhas = itens.map((i, k) => `• ${i.quantidade}× ${i.nome} — ${i.preco_unit_centavos == null ? "a definir" : reais(tot.linhas[k].total)}`);
@@ -491,7 +501,11 @@ export function EditorOrcamento({ id }: { id: string | null }) {
                 {!["cancelado", "convertido"].includes(d.status) && <button className="com-btn vidro mini" onClick={() => { if (confirm("Cancelar esta proposta?")) acao("cancelar"); }}>Cancelar</button>}
               </div>
             )}
-            <div className="breve">PDF da proposta e link para o cliente chegam nas próximas etapas.</div>
+            <div className="linha2">
+              <button className="com-btn vidro mini" onClick={() => abrirPdf(false)}><Icone nome="documento" />Ver PDF</button>
+              <button className="com-btn vidro mini" onClick={() => abrirPdf(true)}><Icone nome="upload" style={{ transform: "rotate(180deg)" }} />Baixar PDF</button>
+            </div>
+            <div className="breve">O link para o cliente aprovar online chega na próxima etapa.</div>
           </div>
         </aside>
       </div>
