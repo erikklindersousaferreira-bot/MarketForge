@@ -466,3 +466,9 @@
   .com-rel-kpis .com-kpi.destaque { grid-column: 1 / -1; }
   .com-graf-eixo { width: 48px; }
 }
+
+/* ── Excluir orçamento ── */
+.com-excluir { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; width: 100%; margin-top: .2rem; padding: .55rem; background: none; border: 0; border-radius: 10px; color: rgba(252,165,165,.85); font: inherit; font-size: .8rem; font-weight: 700; cursor: pointer; }
+.com-excluir:hover { background: rgba(248,113,113,.1); color: #fca5a5; }
+.com-lixo { color: #a1a1aa; }
+.com-lixo:hover { color: #dc2626; background: #fef2f2; }

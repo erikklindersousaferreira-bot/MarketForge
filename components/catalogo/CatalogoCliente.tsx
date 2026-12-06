@@ -46,7 +46,9 @@ function tituloComDestaque(t: string) {
 
 export function CatalogoCliente({ dados, previa }: { dados: CatalogoPublico; previa?: boolean }) {
   const { categorias, servicos, pacotes, empresa, mostrarPrecos } = dados;
-  const [aba, setAba] = useState<string>("todos");
+  // começa na primeira categoria que tem itens (lista curta e fácil de entender); "Ver tudo" fica no fim das abas
+  const [aba, setAba] = useState<string>(() =>
+    categorias.find((c) => servicos.some((s) => s.categoria_id === c.id) || pacotes.some((p) => p.categoria_id === c.id))?.id ?? "todos");
   const [busca, setBusca] = useState("");
   const [buscaAberta, setBuscaAberta] = useState(false);
   const [carrinho, setCarrinho] = useState<LinhaCarrinho[]>([]);
@@ -173,6 +175,13 @@ export function CatalogoCliente({ dados, previa }: { dados: CatalogoPublico; pre
     servicos: servicos.filter((s) => casa(`${s.nome} ${s.descricao_curta ?? ""} ${s.descricao ?? ""}`)),
     pacotes: pacotes.filter((p) => casa(`${p.nome} ${p.descricao ?? ""} ${p.componentes.map((c) => c.nome).join(" ")}`)),
   } : null;
+
+  // mantém a aba escolhida visível na faixa de abas (rola só a faixa, não a página)
+  useEffect(() => {
+    const lista = document.querySelector<HTMLElement>(".cat-abas-lista");
+    const on = lista?.querySelector<HTMLElement>(".cat-aba.on");
+    if (lista && on) lista.scrollTo({ left: on.offsetLeft - lista.clientWidth / 2 + on.clientWidth / 2, behavior: "smooth" });
+  }, [aba]);
 
   function irPara(id: string) {
     setAba(id);
@@ -412,9 +421,8 @@ export function CatalogoCliente({ dados, previa }: { dados: CatalogoPublico; pre
             <h1>{tituloComDestaque(dados.titulo)}</h1>
             {dados.texto && <p>{dados.texto}</p>}
             <div className="cat-hero-botoes">
-              <a className="cat-btn lj" href="#servicos"><Ic n="sacola" />Montar meu orçamento</a>
+              <a className="cat-btn lj" href="#servicos" onClick={(e) => { e.preventDefault(); document.getElementById("categorias")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}><Ic n="sacola" />Montar meu orçamento<Ic n="seta" /></a>
               {linkWhats() && <a className="cat-btn vidro" href={linkWhats("Olá! Vim pelo catálogo e quero conversar sobre um projeto.")} target="_blank" rel="noopener noreferrer"><Ic n="whats" />Falar com a equipe</a>}
-              <a className="cat-btn vidro" href={`/api/catalogo/pdf?baixar=1${previa ? "&previa=1" : ""}`} target="_blank" rel="noopener noreferrer"><Ic n="pdf" />Catálogo em PDF</a>
             </div>
           </div>
           <div className="cat-fatos">
@@ -425,13 +433,13 @@ export function CatalogoCliente({ dados, previa }: { dados: CatalogoPublico; pre
         </div>
       </header>
 
-      <nav className="cat-abas" aria-label="Categorias">
+      <nav className="cat-abas" id="categorias" aria-label="Categorias">
         <div className="cat-largura cat-abas-in">
           <div className="cat-abas-lista" role="tablist">
-            <button role="tab" aria-selected={aba === "todos"} className={`cat-aba${aba === "todos" ? " on" : ""}`} onClick={() => irPara("todos")}>Todos</button>
-            {categorias.map((c) => (
+            {categorias.filter((c) => servicos.some((s) => s.categoria_id === c.id) || pacotes.some((p) => p.categoria_id === c.id)).map((c) => (
               <button key={c.id} role="tab" aria-selected={aba === c.id} className={`cat-aba${aba === c.id ? " on" : ""}`} onClick={() => irPara(c.id)}><Ic n={c.icone} />{c.nome}</button>
             ))}
+            <button role="tab" aria-selected={aba === "todos"} className={`cat-aba${aba === "todos" ? " on" : ""}`} onClick={() => irPara("todos")}><Ic n="grid" />Ver tudo</button>
           </div>
           <div className={`cat-busca${buscaAberta || busca ? " aberta" : ""}`}>
             <Ic n="busca" />

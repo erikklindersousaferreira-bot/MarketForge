@@ -1,6 +1,6 @@
 // app/api/comercial/orcamentos/acao/route.ts — Mudanças de status com histórico:
 // enviar (gera versão), aprovar (registra aprovação), negociação, recusar, cancelar, revisar, duplicar
-// e controle do link público (desativar, reativar e gerar link novo).
+// controle do link público (desativar, reativar e gerar link novo) e excluir.
 import { randomBytes } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { exigirEquipe, erro, texto } from "@/lib/comercial-server";
@@ -11,7 +11,7 @@ type Orc = Record<string, unknown> & { id: string; numero: string; status: Statu
 export async function POST(req: NextRequest) {
   const g = await exigirEquipe();
   if ("resposta" in g) return g.resposta;
-  const { db, userId } = g;
+  const { db, userId, papel } = g;
 
   let body: { id?: string; acao?: string; nome?: string; documento?: string; motivo?: string };
   try { body = await req.json(); } catch { return erro("Dados inválidos."); }
@@ -124,6 +124,15 @@ export async function POST(req: NextRequest) {
         }
         await db.from("com_eventos").insert({ orcamento_id: nid, tipo: "criado", descricao: `Duplicado de ${orc.numero}`, usuario_id: userId });
         return NextResponse.json({ ok: true, novoId: nid });
+      }
+      case "excluir": {
+        // aprovado/convertido têm valor financeiro registrado: só o administrador apaga
+        if (["aprovado", "convertido"].includes(orc.status) && papel !== "admin") return erro("Só o administrador pode excluir uma proposta aprovada.", 403);
+        // itens, versões, histórico, aprovações e acessos saem juntos (ON DELETE CASCADE).
+        // Cliente, cobranças e tarefas criados na conversão continuam nos seus módulos.
+        const { error } = await db.from("com_orcamentos").delete().eq("id", id);
+        if (error) throw new Error(error.message);
+        return NextResponse.json({ ok: true, excluido: true });
       }
       default:
         return erro("Ação desconhecida.");

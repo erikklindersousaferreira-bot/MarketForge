@@ -225,6 +225,17 @@ export function EditorOrcamento({ id }: { id: string | null }) {
     return true;
   }
 
+  async function excluir() {
+    if (!d.id) { router.push("/comercial/orcamentos"); return; }
+    const extra = d.status === "convertido" ? "\n\nO cliente, as cobranças e as tarefas criados na conversão continuam no sistema." : "";
+    if (!confirm(`Excluir o orçamento ${d.numero}?\n\nO histórico, as versões e o link do cliente também são apagados. Não dá para desfazer.${extra}`)) return;
+    const r = await fetch("/api/comercial/orcamentos/acao", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: d.id, acao: "excluir" }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { mostrar(j.error ?? "Não foi possível excluir.", true); return; }
+    setSujo(false);
+    router.push("/comercial/orcamentos");
+  }
+
   async function abrirPdf(baixar: boolean) {
     // abre a aba já (evita bloqueio de pop-up) e carrega o PDF depois de salvar
     const aba = window.open("about:blank", "_blank");
@@ -571,6 +582,7 @@ export function EditorOrcamento({ id }: { id: string | null }) {
               <button className="com-btn vidro mini" onClick={() => abrirPdf(false)}><Icone nome="documento" />Ver PDF</button>
               <button className="com-btn vidro mini" onClick={() => abrirPdf(true)}><Icone nome="upload" style={{ transform: "rotate(180deg)" }} />Baixar PDF</button>
             </div>
+            {d.id && <button className="com-excluir" onClick={excluir}><Icone nome="lixeira" />Excluir orçamento</button>}
             {d.id && (
               <div className="com-link-cliente">
                 <div className="cab"><Icone nome="link" />Link do cliente{linkAtivo ? <span className="on">Ativo</span> : d.link_revogado ? <span className="off">Desativado</span> : <span>Após o envio</span>}</div>

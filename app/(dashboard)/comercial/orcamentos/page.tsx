@@ -38,6 +38,16 @@ export default function OrcamentosPage() {
     })();
   }, []);
 
+  async function excluir(o: Linha) {
+    const extra = o.status === "convertido" ? "\n\nO cliente, as cobranças e as tarefas criados na conversão continuam no sistema." : "";
+    if (!confirm(`Excluir o orçamento ${o.numero} (${nomeDe(o)})?\n\nO histórico, as versões e o link do cliente também são apagados. Não dá para desfazer.${extra}`)) return;
+    const r = await fetch("/api/comercial/orcamentos/acao", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: o.id, acao: "excluir" }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) { setErro(j.error ?? "Não foi possível excluir."); return; }
+    setErro("");
+    setLista((l) => l.filter((x) => x.id !== o.id));
+  }
+
   function trocarModo(m: "tabela" | "kanban") { setModo(m); try { localStorage.setItem("mf-orc-modo", m); } catch {} }
 
   const filtrados = useMemo(() => {
@@ -85,7 +95,7 @@ export default function OrcamentosPage() {
         ) : modo === "tabela" ? (
           <div className="com-tabela-caixa" style={{ overflowX: "auto" }}>
             <table className="com-tabela">
-              <thead><tr><th>Número</th><th>Cliente</th><th>Status</th><th className="esconde">Validade</th><th className="esconde">Atualizado</th><th style={{ textAlign: "right" }}>Total</th></tr></thead>
+              <thead><tr><th>Número</th><th>Cliente</th><th>Status</th><th className="esconde">Validade</th><th className="esconde">Atualizado</th><th style={{ textAlign: "right" }}>Total</th><th style={{ width: 44 }} aria-label="Ações" /></tr></thead>
               <tbody>
                 {filtrados.map((o) => (
                   <tr key={o.id} onClick={() => router.push(`/comercial/orcamentos/${o.id}`)}>
@@ -95,6 +105,7 @@ export default function OrcamentosPage() {
                     <td className="esconde">{dataBR(o.validade)}</td>
                     <td className="esconde sec">{dataBR(o.atualizado_em, true)}</td>
                     <td className="valor">{reais(o.total_centavos)}{o.tem_sob_orcamento && <div className="sec">+ itens a orçar</div>}</td>
+                    <td style={{ textAlign: "right" }}><button className="com-icone-btn com-lixo" title="Excluir orçamento" aria-label={`Excluir ${o.numero}`} onClick={(e) => { e.stopPropagation(); excluir(o); }}><Icone nome="lixeira" /></button></td>
                   </tr>
                 ))}
               </tbody>
